@@ -1,0 +1,88 @@
+name: mensageiro
+
+x-matricula: &matricula
+  MATRICULA: ${MATRICULA:-2024.1.0028.0229-4}
+
+services:
+  ac:
+    build: ./ac
+    command: ["sleep", "infinity"]
+    environment:
+      <<: *matricula
+      SENHA_AC_RAIZ: ${SENHA_AC_RAIZ:-}
+      SENHA_AC_INTERMEDIARIA: ${SENHA_AC_INTERMEDIARIA:-}
+      SENHA_CHAVE_SERVIDOR: ${SENHA_CHAVE_SERVIDOR:-}
+    volumes:
+      - dados_ac:/ac/dados
+      - publico:/ac/publico
+      - pedidos:/ac/pedidos
+      - dados_proxy:/ac/proxy
+    networks:
+      - mensageiro
+
+  servidor:
+    build: ./servidor
+    environment:
+      TOKEN_PROXY: ${TOKEN_PROXY:-}
+    expose:
+      - "8000"
+    volumes:
+      - dados_servidor:/dados
+    networks:
+      - mensageiro
+    restart: unless-stopped
+
+  proxy:
+    build: ./proxy
+    environment:
+      SENHA_CHAVE_SERVIDOR: ${SENHA_CHAVE_SERVIDOR:-}
+      TOKEN_PROXY: ${TOKEN_PROXY:-}
+    ports:
+      - "8443:8443"
+    volumes:
+      - dados_proxy:/proxy:ro
+      - publico:/publico:ro
+    tmpfs:
+      - /run/segredos
+    depends_on:
+      - servidor
+    networks:
+      mensageiro:
+        aliases:
+          - mensageiro.lab
+    restart: unless-stopped
+
+  cliente:
+    build: ./cliente
+    command: ["sleep", "infinity"]
+    environment:
+      <<: *matricula
+      MENSAGEIRO_URL: https://mensageiro.lab:8443
+      SENHA_ALICE: ${SENHA_ALICE:-}
+      SENHA_BRUNO: ${SENHA_BRUNO:-}
+      SENHA_EVA: ${SENHA_EVA:-}
+    volumes:
+      - dados_alice:/usuarios/alice
+      - dados_bruno:/usuarios/bruno
+      - dados_eva:/usuarios/eva
+      - publico:/publico:ro
+      - pedidos:/pedidos
+      - dados_servidor:/servidor-invadido
+    depends_on:
+      - proxy
+    networks:
+      - mensageiro
+
+networks:
+  mensageiro:
+    name: mensageiro
+
+volumes:
+  dados_ac:
+  dados_proxy:
+  dados_servidor:
+  publico:
+  pedidos:
+  dados_alice:
+  dados_bruno:
+  dados_eva:

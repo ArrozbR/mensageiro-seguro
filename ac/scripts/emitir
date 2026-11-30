@@ -1,0 +1,25 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+[ $# -eq 1 ] || falhar "uso: emitir <usuario>"
+usuario="$1"
+echo "$usuario" | grep -Eq '^[a-z][a-z0-9_-]{0,31}$' || falhar "identificador de usuário inválido: $usuario"
+
+csr="$AC_PEDIDOS/$usuario.csr"
+[ -f "$csr" ] || falhar "pedido não encontrado: $csr"
+
+validar_csr "$csr"
+
+cn_csr="$(openssl req -in "$csr" -noout -subject -nameopt RFC2253 | sed 's/^subject=//' | tr ',' '\n' | sed -n 's/^CN=//p')"
+[ "$cn_csr" = "$usuario" ] || falhar "CSR recusado: o nome comum do pedido ($cn_csr) não corresponde a $usuario"
+
+EMAIL_USUARIO="$usuario@$DOMINIO_EMAIL"
+export EMAIL_USUARIO
+
+saida="$(mktemp)"
+trap 'rm -f "$saida"' EXIT
+emitir_pela_intermediaria "$csr" ext_usuario 365 "/C=BR/O=Rede Cerrado Saude/CN=$usuario" "$saida"
+
+install -m 644 "$saida" "$AC_PEDIDOS/$usuario.pem"
+serial="$(openssl x509 -in "$saida" -noout -serial | cut -d= -f2)"
+echo "[ac] certificado de $usuario emitido: serial $serial, válido por 365 dias, SAN email:$EMAIL_USUARIO"

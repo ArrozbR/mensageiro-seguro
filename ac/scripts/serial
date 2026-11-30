@@ -1,0 +1,6 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+[ $# -eq 1 ] || falhar "uso: serial <usuario>"
+awk -F'\t' -v u="$1" '$1 == "V" { t = $6; sub(/.*CN=/, "", t); if (t == u) s = $4 } END { if (s) print s; else exit 1 }' \
+    "$INTER/index.txt" || falhar "nenhum certificado válido para $1"

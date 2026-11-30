@@ -1,0 +1,19 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+exigir_senha SENHA_AC_RAIZ
+[ -f "$RAIZ/cert.pem" ] && falhar "a AC raiz já existe (use 'zerar' para recomeçar)"
+
+mkdir -p "$AC_PUBLICO"
+preparar_base "$RAIZ"
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 \
+    -aes-256-cbc -pass env:SENHA_AC_RAIZ -out "$RAIZ/chave.pem"
+chmod 600 "$RAIZ/chave.pem"
+
+openssl req -config "$AC_CONF/raiz.cnf" -new -x509 -days 3650 \
+    -key "$RAIZ/chave.pem" -passin env:SENHA_AC_RAIZ -out "$RAIZ/cert.pem"
+
+cp "$RAIZ/cert.pem" "$AC_PUBLICO/raiz.pem"
+
+echo "[ac] AC raiz criada: $(openssl x509 -in "$RAIZ/cert.pem" -noout -subject -nameopt RFC2253)"

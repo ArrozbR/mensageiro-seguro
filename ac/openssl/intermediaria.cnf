@@ -1,0 +1,53 @@
+[ ca ]
+default_ca = ca_intermediaria
+
+[ ca_intermediaria ]
+dir               = $ENV::AC_DADOS/intermediaria
+database          = $dir/index.txt
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+new_certs_dir     = $dir/emitidos
+certificate       = $dir/cert.pem
+private_key       = $dir/chave.pem
+default_md        = sha256
+default_days      = 365
+default_crl_days  = 30
+unique_subject    = no
+copy_extensions   = none
+preserve          = no
+policy            = politica_emissao
+
+[ politica_emissao ]
+countryName      = optional
+organizationName = optional
+commonName       = supplied
+
+[ req ]
+prompt             = no
+distinguished_name = dn_intermediaria
+default_md         = sha256
+
+[ dn_intermediaria ]
+C  = BR
+O  = Rede Cerrado Saude
+OU = Infraestrutura de Chaves Publicas
+CN = AC Intermediaria Mensageiro $ENV::MATRICULA
+
+[ ext_servidor ]
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = serverAuth
+subjectAltName         = DNS:mensageiro.lab
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ ext_usuario ]
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth
+subjectAltName         = email:$ENV::EMAIL_USUARIO
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ ext_lcr ]
+authorityKeyIdentifier = keyid:always

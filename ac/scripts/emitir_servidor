@@ -1,0 +1,21 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+exigir_senha SENHA_CHAVE_SERVIDOR
+mkdir -p "$AC_PROXY"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
+    -aes-256-cbc -pass env:SENHA_CHAVE_SERVIDOR -out "$tmp/servidor.key"
+
+openssl req -new -key "$tmp/servidor.key" -passin env:SENHA_CHAVE_SERVIDOR \
+    -subj "/C=BR/O=Rede Cerrado Saude/CN=mensageiro.lab" -out "$tmp/servidor.csr"
+
+emitir_pela_intermediaria "$tmp/servidor.csr" ext_servidor 90 \
+    "/C=BR/O=Rede Cerrado Saude/CN=mensageiro.lab" "$tmp/servidor.pem"
+
+cat "$tmp/servidor.pem" "$INTER/cert.pem" > "$AC_PROXY/servidor.pem"
+install -m 600 "$tmp/servidor.key" "$AC_PROXY/servidor.key"
+
+echo "[ac] certificado do servidor emitido: serial $(openssl x509 -in "$tmp/servidor.pem" -noout -serial | cut -d= -f2)"

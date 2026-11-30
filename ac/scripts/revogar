@@ -1,0 +1,16 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+[ $# -ge 1 ] || falhar "uso: revogar <serial> [motivo]"
+serial="$(echo "$1" | tr 'a-f' 'A-F')"
+motivo="${2:-cessationOfOperation}"
+exigir_senha SENHA_AC_INTERMEDIARIA
+
+cert="$INTER/emitidos/$serial.pem"
+[ -f "$cert" ] || falhar "nenhum certificado emitido com o serial $serial"
+
+openssl ca -config "$AC_CONF/intermediaria.cnf" -revoke "$cert" -crl_reason "$motivo" \
+    -passin env:SENHA_AC_INTERMEDIARIA 2>/dev/null || falhar "não foi possível revogar $serial"
+
+echo "[ac] certificado $serial ($(openssl x509 -in "$cert" -noout -subject -nameopt RFC2253 | sed 's/^subject=//')) revogado: $motivo"
+"$(dirname "$0")/gerar_lcr"

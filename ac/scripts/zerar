@@ -1,0 +1,7 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+for d in "$AC_DADOS" "$AC_PUBLICO" "$AC_PEDIDOS" "$AC_PROXY"; do
+    [ -d "$d" ] && find "$d" -mindepth 1 -delete
+done
+echo "[ac] estado da AC apagado"

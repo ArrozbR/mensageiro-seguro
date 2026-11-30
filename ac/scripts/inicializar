@@ -1,0 +1,7 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+d="$(dirname "$0")"
+"$d/criar_raiz"
+"$d/criar_intermediaria"
+"$d/emitir_servidor"

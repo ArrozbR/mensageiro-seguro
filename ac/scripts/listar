@@ -1,0 +1,10 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+[ -f "$INTER/index.txt" ] || falhar "a AC intermediária ainda não foi criada"
+printf '%-34s %-9s %s\n' SERIAL ESTADO TITULAR
+awk -F'\t' '{
+    estado = ($1 == "V") ? "válido" : ($1 == "R") ? "revogado" : "expirado"
+    titular = $6; sub(/.*CN=/, "", titular)
+    printf "%-34s %-9s %s\n", $4, estado, titular
+}' "$INTER/index.txt"

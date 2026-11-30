@@ -1,0 +1,33 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+exigir_senha SENHA_AC_RAIZ
+exigir_senha SENHA_AC_INTERMEDIARIA
+[ -f "$RAIZ/cert.pem" ] || falhar "crie a AC raiz antes da intermediária"
+[ -f "$INTER/cert.pem" ] && falhar "a AC intermediária já existe (use 'zerar' para recomeçar)"
+
+preparar_base "$INTER"
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
+    -aes-256-cbc -pass env:SENHA_AC_INTERMEDIARIA -out "$INTER/chave.pem"
+chmod 600 "$INTER/chave.pem"
+
+openssl req -config "$AC_CONF/intermediaria.cnf" -new \
+    -key "$INTER/chave.pem" -passin env:SENHA_AC_INTERMEDIARIA -out "$INTER/pedido.csr"
+
+openssl ca -config "$AC_CONF/raiz.cnf" -batch -notext -extensions ext_intermediaria \
+    -days 1825 -passin env:SENHA_AC_RAIZ -in "$INTER/pedido.csr" -out "$INTER/cert.pem" 2>/dev/null
+[ -s "$INTER/cert.pem" ] || falhar "a raiz não emitiu o certificado da intermediária"
+
+openssl ca -config "$AC_CONF/raiz.cnf" -gencrl -crlexts ext_lcr \
+    -passin env:SENHA_AC_RAIZ -out "$AC_PUBLICO/lcr-raiz.pem" 2>/dev/null
+
+openssl ca -config "$AC_CONF/intermediaria.cnf" -gencrl -crlexts ext_lcr \
+    -passin env:SENHA_AC_INTERMEDIARIA -out "$AC_PUBLICO/lcr-intermediaria.pem" 2>/dev/null
+
+cp "$INTER/cert.pem" "$AC_PUBLICO/intermediaria.pem"
+cat "$INTER/cert.pem" "$RAIZ/cert.pem" > "$AC_PUBLICO/cadeia.pem"
+publicar_lcr
+
+echo "[ac] AC intermediária criada: $(openssl x509 -in "$INTER/cert.pem" -noout -subject -nameopt RFC2253)"
+echo "[ac] a chave da raiz não será mais usada pelos scripts rotineiros"

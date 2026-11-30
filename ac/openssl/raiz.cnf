@@ -1,0 +1,48 @@
+[ ca ]
+default_ca = ca_raiz
+
+[ ca_raiz ]
+dir               = $ENV::AC_DADOS/raiz
+database          = $dir/index.txt
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+new_certs_dir     = $dir/emitidos
+certificate       = $dir/cert.pem
+private_key       = $dir/chave.pem
+default_md        = sha384
+default_days      = 1825
+default_crl_days  = 365
+unique_subject    = no
+copy_extensions   = none
+policy            = politica_raiz
+
+[ politica_raiz ]
+countryName            = match
+organizationName       = match
+commonName             = supplied
+
+[ req ]
+prompt             = no
+distinguished_name = dn_raiz
+x509_extensions    = ext_raiz
+default_md         = sha384
+
+[ dn_raiz ]
+C  = BR
+O  = Rede Cerrado Saude
+OU = Infraestrutura de Chaves Publicas
+CN = AC Raiz Mensageiro $ENV::MATRICULA
+
+[ ext_raiz ]
+basicConstraints       = critical, CA:TRUE
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+
+[ ext_intermediaria ]
+basicConstraints       = critical, CA:TRUE, pathlen:0
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ ext_lcr ]
+authorityKeyIdentifier = keyid:always

@@ -1,0 +1,11 @@
+#!/bin/sh
+. "$(dirname "$0")/comum.sh"
+
+exigir_senha SENHA_AC_INTERMEDIARIA
+openssl ca -config "$AC_CONF/intermediaria.cnf" -gencrl -crlexts ext_lcr \
+    -passin env:SENHA_AC_INTERMEDIARIA -out "$AC_PUBLICO/lcr-intermediaria.pem.tmp" 2>/dev/null
+mv "$AC_PUBLICO/lcr-intermediaria.pem.tmp" "$AC_PUBLICO/lcr-intermediaria.pem"
+publicar_lcr
+
+revogados="$(openssl crl -in "$AC_PUBLICO/lcr-intermediaria.pem" -noout -text | grep -c 'Serial Number' || true)"
+echo "[ac] nova LCR publicada: $revogados certificado(s) revogado(s)"
