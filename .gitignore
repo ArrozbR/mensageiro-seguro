@@ -6,3 +6,6 @@ __pycache__/
 *.key
 *.csr
 chave*.pem
+
+# Vídeo de demonstração e arquivos gerados (não vão para a entrega)
+video/
